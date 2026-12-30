@@ -1,0 +1,17 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Edit Task{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+    <h1>Edit task</h1>
+    <form method="post" class="task-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Save changes</button>
+            <a class="btn" href="{% url 'task_list' %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}My Tasks{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Stay organised, one task at a time.</h1>
+    <p>Add tasks, set priorities and due dates, and track your progress.</p>
+</section>
+
+<section class="stats">
+    <div class="stat"><strong>{{ stats.total }}</strong><span>Total</span></div>
+    <div class="stat"><strong>{{ stats.pending }}</strong><span>Pending</span></div>
+    <div class="stat"><strong>{{ stats.completed }}</strong><span>Completed</span></div>
+    <div class="stat"><strong>{{ stats.high }}</strong><span>High priority</span></div>
+</section>
+
+<div class="progress-wrap" aria-label="Completion progress">
+    <div class="progress-bar" style="width: {{ progress }}%"></div>
+</div>
+<p class="progress-label">{{ progress }}% completed</p>
+
+<section class="card">
+    <h2>Add a task</h2>
+    <form method="post" action="{% url 'task_create' %}" class="task-form">
+        {% csrf_token %}
+        <div class="field field-wide">
+            <label for="{{ form.title.id_for_label }}">Title</label>
+            {{ form.title }}
+        </div>
+        <div class="field field-wide">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+        </div>
+        <div class="field">
+            <label for="{{ form.priority.id_for_label }}">Priority</label>
+            {{ form.priority }}
+        </div>
+        <div class="field">
+            <label for="{{ form.category.id_for_label }}">Category</label>
+            {{ form.category }}
+        </div>
+        <div class="field">
+            <label for="{{ form.due_date.id_for_label }}">Due date</label>
+            {{ form.due_date }}
+        </div>
+        <button class="btn btn-primary" type="submit">Add Task</button>
+    </form>
+</section>
+
+<section class="toolbar">
+    <form method="get" class="search-form">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search tasks...">
+        <input type="hidden" name="filter" value="{{ active_filter }}">
+        <button class="btn" type="submit">Search</button>
+    </form>
+    <nav class="filters">
+        <a href="?filter=all{% if query %}&q={{ query }}{% endif %}" class="{% if active_filter == 'all' %}active{% endif %}">All</a>
+        <a href="?filter=pending{% if query %}&q={{ query }}{% endif %}" class="{% if active_filter == 'pending' %}active{% endif %}">Pending</a>
+        <a href="?filter=completed{% if query %}&q={{ query }}{% endif %}" class="{% if active_filter == 'completed' %}active{% endif %}">Completed</a>
+        <a href="?filter=high{% if query %}&q={{ query }}{% endif %}" class="{% if active_filter == 'high' %}active{% endif %}">High priority</a>
+    </nav>
+    {% if stats.completed %}
+        <form method="post" action="{% url 'clear_completed' %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost" type="submit">Clear completed</button>
+        </form>
+    {% endif %}
+</section>
+
+<section class="task-list">
+    {% for task in tasks %}
+        <article class="task {% if task.is_completed %}done{% endif %}">
+            <form method="post" action="{% url 'task_toggle' task.pk %}" class="toggle-form">
+                {% csrf_token %}
+                <button type="submit" class="check" aria-label="Toggle complete">
+                    {% if task.is_completed %}✓{% endif %}
+                </button>
+            </form>
+            <div class="task-body">
+                <h3>{{ task.title }}</h3>
+                {% if task.description %}<p>{{ task.description }}</p>{% endif %}
+                <div class="meta">
+                    <span class="badge priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                    {% if task.category %}<span class="badge">{{ task.category }}</span>{% endif %}
+                    {% if task.due_date %}
+                        <span class="badge {% if task.is_overdue %}overdue{% endif %}">
+                            Due {{ task.due_date|date:"d M Y" }}{% if task.is_overdue %} · Overdue{% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="task-actions">
+                <a class="btn btn-small" href="{% url 'task_update' task.pk %}">Edit</a>
+                <a class="btn btn-small btn-danger" href="{% url 'task_delete' task.pk %}">Delete</a>
+            </div>
+        </article>
+    {% empty %}
+        <div class="empty">
+            {% if query or active_filter != 'all' %}
+                <h3>Nothing matches</h3>
+                <p>No tasks found for this search or filter. Try another one.</p>
+            {% else %}
+                <h3>No tasks yet</h3>
+                <p>Add your first task using the form above.</p>
+            {% endif %}
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}
